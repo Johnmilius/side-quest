@@ -1,65 +1,196 @@
-import Image from "next/image";
+import { createClient } from '@/lib/supabase/server'
+import { logout, completeQuest } from '@/app/actions'
+import Link from 'next/link'
 
-export default function Home() {
+type Quest = {
+  title: string
+  description: string | null
+  xp_reward: number
+  difficulty: string
+  requires_proof: boolean
+}
+
+type UserQuest = {
+  id: string
+  completed_at: string | null
+  proof_text: string | null
+  quests: Quest
+}
+
+const DIFFICULTY_STYLES: Record<string, string> = {
+  easy: 'bg-emerald-500/20 text-emerald-400',
+  medium: 'bg-yellow-500/20 text-yellow-400',
+  hard: 'bg-red-500/20 text-red-400',
+}
+
+export default async function DashboardPage() {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  const today = new Date().toISOString().split('T')[0]
+
+  const [{ data: profile }, { data: existingUserQuest }] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('username, level, xp, streak')
+      .eq('id', user!.id)
+      .single(),
+    supabase
+      .from('user_quests')
+      .select('id, completed_at, proof_text, quests(title, description, xp_reward, difficulty, requires_proof)')
+      .eq('user_id', user!.id)
+      .eq('assigned_date', today)
+      .maybeSingle(),
+  ])
+
+  let userQuest = existingUserQuest as UserQuest | null
+
+  if (!userQuest) {
+    const { count } = await supabase
+      .from('quests')
+      .select('*', { count: 'exact', head: true })
+      .eq('is_active', true)
+
+    if (count && count > 0) {
+      const offset = Math.floor(Math.random() * count)
+      const { data: questRow } = await supabase
+        .from('quests')
+        .select('id')
+        .eq('is_active', true)
+        .range(offset, offset)
+        .single()
+
+      if (questRow) {
+        const { data: newUserQuest } = await supabase
+          .from('user_quests')
+          .insert({ user_id: user!.id, quest_id: questRow.id, assigned_date: today })
+          .select('id, completed_at, proof_text, quests(title, description, xp_reward, difficulty, requires_proof)')
+          .single()
+
+        userQuest = newUserQuest as UserQuest | null
+      }
+    }
+  }
+
+  const quest = userQuest?.quests ?? null
+  const isCompleted = !!userQuest?.completed_at
+  const xpIntoLevel = (profile?.xp ?? 0) % 100
+  const xpPercent = Math.min(xpIntoLevel, 100)
+  const difficultyStyle =
+    DIFFICULTY_STYLES[quest?.difficulty ?? 'easy'] ?? DIFFICULTY_STYLES.easy
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <div className="min-h-screen bg-zinc-950 text-zinc-100">
+      <header className="border-b border-zinc-800 px-6 py-4 flex items-center justify-between">
+        <h1 className="text-xl font-bold text-amber-400 tracking-widest uppercase">Side Quest</h1>
+        <div className="flex items-center gap-4">
+          <span className="text-sm text-zinc-500">{user!.email}</span>
+          <Link href="/friends" className="text-sm text-zinc-400 hover:text-zinc-200 transition-colors">
+            Friends
+          </Link>
+          <Link href="/profile" className="text-sm text-zinc-400 hover:text-zinc-200 transition-colors">
+            Profile
+          </Link>
+          <form action={logout}>
+            <button
+              type="submit"
+              className="text-xs text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+              Log out
+            </button>
+          </form>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+      </header>
+
+      <main className="max-w-2xl mx-auto px-6 py-12 flex flex-col gap-6">
+        {/* Profile */}
+        <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h2 className="text-lg font-semibold">{profile?.username ?? 'Adventurer'}</h2>
+              <p className="text-sm text-amber-400 font-medium">Level {profile?.level ?? 1}</p>
+            </div>
+            <div className="text-right">
+              <p className="text-3xl font-bold text-amber-400">{profile?.xp ?? 0}</p>
+              <p className="text-xs text-zinc-500 uppercase tracking-wider">Total XP</p>
+            </div>
+          </div>
+          <div className="w-full bg-zinc-800 rounded-full h-1.5">
+            <div
+              className="bg-amber-400 h-1.5 rounded-full transition-all"
+              style={{ width: `${xpPercent}%` }}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          </div>
+          <div className="flex justify-between mt-1">
+            <p className="text-xs text-zinc-500">{xpIntoLevel}/100 XP to next level</p>
+            {(profile?.streak ?? 0) > 0 && (
+              <p className="text-xs text-amber-500">{profile?.streak}-day streak</p>
+            )}
+          </div>
         </div>
+
+        {/* Daily quest */}
+        {quest ? (
+          <div
+            className={`bg-zinc-900 rounded-lg p-6 border ${
+              isCompleted ? 'border-emerald-900/50' : 'border-amber-900/40'
+            }`}
+          >
+            <div className="flex items-center gap-2 mb-4 flex-wrap">
+              <span className="text-xs bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded uppercase tracking-wider font-semibold">
+                Daily Quest
+              </span>
+              <span
+                className={`text-xs px-2 py-0.5 rounded uppercase tracking-wider font-semibold ${difficultyStyle}`}
+              >
+                {quest.difficulty}
+              </span>
+              <span className="ml-auto text-xs text-amber-400 font-semibold">
+                +{quest.xp_reward} XP
+              </span>
+            </div>
+
+            <h3 className="text-lg font-semibold mb-2">{quest.title}</h3>
+            {quest.description && (
+              <p className="text-sm text-zinc-400 mb-4">{quest.description}</p>
+            )}
+
+            {isCompleted ? (
+              <div className="flex items-center gap-2 text-emerald-400 text-sm font-medium pt-2 border-t border-zinc-800">
+                <span>Quest complete!</span>
+                <span className="text-zinc-600">Come back tomorrow for your next quest.</span>
+              </div>
+            ) : (
+              <form action={completeQuest} className="flex flex-col gap-3 pt-4 border-t border-zinc-800">
+                <input type="hidden" name="userQuestId" value={userQuest!.id} />
+                <textarea
+                  name="proofText"
+                  placeholder={
+                    quest.requires_proof
+                      ? 'Describe how you completed it (required)'
+                      : 'Describe how you completed it (optional)'
+                  }
+                  required={quest.requires_proof}
+                  rows={3}
+                  className="w-full bg-zinc-800 border border-zinc-700 rounded px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-amber-500 transition-colors resize-none"
+                />
+                <button
+                  type="submit"
+                  className="self-start bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold rounded px-5 py-2 text-sm transition-colors cursor-pointer"
+                >
+                  Complete Quest
+                </button>
+              </form>
+            )}
+          </div>
+        ) : (
+          <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-6">
+            <p className="text-zinc-500 text-sm">No quests available right now. Check back soon.</p>
+          </div>
+        )}
       </main>
     </div>
-  );
+  )
 }

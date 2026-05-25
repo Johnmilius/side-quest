@@ -23,8 +23,29 @@ export async function middleware(request: NextRequest) {
     }
   )
 
-  // Refresh session — keeps user logged in across tab reloads
-  await supabase.auth.getUser()
+  // Must call getUser() to refresh the session — do not run code between
+  // createServerClient and getUser() or session state may be stale.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  const { pathname } = request.nextUrl
+  const isPublicPath =
+    pathname.startsWith('/login') ||
+    pathname.startsWith('/signup') ||
+    pathname.startsWith('/auth')
+
+  if (!user && !isPublicPath) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/login'
+    return NextResponse.redirect(url)
+  }
+
+  if (user && (pathname === '/login' || pathname === '/signup')) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/'
+    return NextResponse.redirect(url)
+  }
 
   return supabaseResponse
 }

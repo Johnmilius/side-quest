@@ -18,3 +18,9 @@ yarn-debug.log*
 .claude/
 .agents/
 skills-lock.json
+
+# MCP config (local dev tool, contains project ref)
+.mcp.json
+
+# Test data
+test-users.csv
