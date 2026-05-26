@@ -268,7 +268,7 @@ Each module = one focused build session = one PR.
 | M5 Badges + level titles | Not started |
 | M6 Quest intelligence | Not started |
 | M7 PWA + camera | Not started |
-| M8 Activity feed | Not started |
+| M8 Activity feed | **Complete** (2026-05-25) |
 | M9 Memories | Not started |
 | M10 Friend comments | Not started |
 | M11 AI integration | Not started |

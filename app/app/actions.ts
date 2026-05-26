@@ -68,27 +68,42 @@ export async function completeQuest(formData: FormData) {
   const userQuestId = formData.get('userQuestId') as string
   const proofText = (formData.get('proofText') as string) || null
 
-  // Verify the row belongs to this user and isn't already completed
   const { data: userQuest } = await supabase
     .from('user_quests')
-    .select('id, quests(xp_reward)')
+    .select('id, quests(xp_reward, requires_proof)')
     .eq('id', userQuestId)
     .eq('user_id', user.id)
     .is('completed_at', null)
+    .neq('validation_status', 'pending')
     .single()
 
   if (!userQuest) return
 
-  const xpReward = (userQuest.quests as unknown as { xp_reward: number } | null)?.xp_reward ?? 10
+  const quest = userQuest.quests as unknown as { xp_reward: number; requires_proof: boolean } | null
+  const xpReward = quest?.xp_reward ?? 10
+  const requiresProof = quest?.requires_proof ?? false
+
+  if (requiresProof) {
+    await supabase
+      .from('user_quests')
+      .update({ validation_status: 'pending', proof_text: proofText })
+      .eq('id', userQuestId)
+    revalidatePath('/')
+    return
+  }
 
   await supabase
     .from('user_quests')
-    .update({ completed_at: new Date().toISOString(), proof_text: proofText })
+    .update({
+      completed_at: new Date().toISOString(),
+      proof_text: proofText,
+      validation_status: 'approved',
+    })
     .eq('id', userQuestId)
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('xp, level, streak, last_quest_date')
+    .select('xp, level, streak, longest_streak, last_quest_date')
     .eq('id', user.id)
     .single()
 
@@ -98,10 +113,11 @@ export async function completeQuest(formData: FormData) {
   const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0]
   const newStreak =
     profile?.last_quest_date === yesterday ? (profile?.streak ?? 0) + 1 : 1
+  const newLongestStreak = Math.max(newStreak, profile?.longest_streak ?? 0)
 
   await supabase
     .from('profiles')
-    .update({ xp: newXp, level: newLevel, streak: newStreak, last_quest_date: today })
+    .update({ xp: newXp, level: newLevel, streak: newStreak, longest_streak: newLongestStreak, last_quest_date: today })
     .eq('id', user.id)
 
   revalidatePath('/')

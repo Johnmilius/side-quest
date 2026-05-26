@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
-import { logout } from '@/app/actions'
 import Link from 'next/link'
+import { AppHeader } from '@/app/components/AppHeader'
 
 type QuestHistory = {
   id: string
@@ -57,25 +57,7 @@ export default async function ProfilePage() {
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
-      <header className="border-b border-zinc-800 px-6 py-4 flex items-center justify-between">
-        <h1 className="text-xl font-bold text-amber-400 tracking-widest uppercase">Side Quest</h1>
-        <div className="flex items-center gap-4">
-          <Link href="/" className="text-sm text-zinc-400 hover:text-zinc-200 transition-colors">
-            Dashboard
-          </Link>
-          <Link href="/friends" className="text-sm text-zinc-400 hover:text-zinc-200 transition-colors">
-            Friends
-          </Link>
-          <form action={logout}>
-            <button
-              type="submit"
-              className="text-xs text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
-            >
-              Log out
-            </button>
-          </form>
-        </div>
-      </header>
+      <AppHeader />
 
       <main className="max-w-2xl mx-auto px-6 py-12 flex flex-col gap-6">
         {/* Profile card */}

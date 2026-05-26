@@ -529,3 +529,26 @@ The mechanic reinforces that experiences become more meaningful when shared. Ove
 - Public quest walls (see what strangers completed today)
 - Integration with Apple Health / Google Fit for fitness quests
 - Shareable "quest card" image for Instagram Stories
+
+---
+
+## Memories
+
+A personal archive of everything you've done — driven by photos.
+
+The core idea: after completing enough quests, you should be able to scroll back through your history and actually *see* your life. Not a list of text entries — a photo timeline. Every completed quest with a photo becomes a memory. Think of it like a life scrapbook built automatically from the challenges you've finished.
+
+**The experience:**
+- A dedicated `/memories` page (or section on your profile) that shows a scrollable photo grid sorted by date
+- Tap any photo → full-screen view with the quest title, date, your caption, and who reacted to it
+- Filter by category (Fitness, Social, Creative, etc.) or date range
+- Eventually: an "On This Day" resurface — "You did this one year ago today"
+
+**What makes it meaningful:**
+- It's a record of real things you actually did in the world, not digital achievements
+- Over months of use it becomes genuinely personal — something you'd want to revisit
+- Seeing your own history creates a motivation loop to keep going and keep documenting
+
+**Dependencies:** Photo Proof (M2) must ship first — no photos, no memories. The DB column `user_quests.visibility` (public | friends | private) controls who can see each memory and will be added in M9.
+
+**See also:** The "BeReal-Style Memories" section above has the full technical breakdown (DB changes, backend queries, UI spec).

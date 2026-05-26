@@ -1,9 +1,9 @@
 import { createClient } from '@/lib/supabase/server'
-import { logout } from '@/app/actions'
 import { sendFriendRequest, acceptRequest, declineRequest, removeFriend } from './actions'
 import { BlockButton } from './block-button'
 import { UnblockButton } from './unblock-button'
 import Link from 'next/link'
+import { AppHeader } from '@/app/components/AppHeader'
 
 type Profile = { id: string; username: string }
 
@@ -66,25 +66,7 @@ export default async function FriendsPage({
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
-      <header className="border-b border-zinc-800 px-6 py-4 flex items-center justify-between">
-        <h1 className="text-xl font-bold text-amber-400 tracking-widest uppercase">Side Quest</h1>
-        <div className="flex items-center gap-4">
-          <Link href="/" className="text-sm text-zinc-400 hover:text-zinc-200 transition-colors">
-            Dashboard
-          </Link>
-          <Link href="/profile" className="text-sm text-zinc-400 hover:text-zinc-200 transition-colors">
-            Profile
-          </Link>
-          <form action={logout}>
-            <button
-              type="submit"
-              className="text-xs text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
-            >
-              Log out
-            </button>
-          </form>
-        </div>
-      </header>
+      <AppHeader />
 
       <main className="max-w-2xl mx-auto px-6 py-12 flex flex-col gap-8">
 

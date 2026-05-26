@@ -23,7 +23,7 @@ See `WORKFLOW.md` for the full phase-by-phase checklist.
 ## Current Status
 **Phase:** 1 — Core MVP
 **Last session:** 2026-05-25 — M1 + M3 complete. Profile, friends, public profiles, edit profile, blocked users all working.
-**Next task:** M8 — Activity Feed (`/feed`): friends' completed quests, reactions. (M2 photo proof deferred — will retrofit into M8 later.)
+**Next task:** M4 — Streaks Complete
 
 ---
 
@@ -51,8 +51,8 @@ See `WORKFLOW.md` for the full phase-by-phase checklist.
 Full feature vision documented in IDEAS.md.
 All 26 DB tables live. Seed data in place. Build order locked.
 
-**Completed so far:** Auth, daily quest assignment, quest completion UI, basic XP + streak, profile page, friends system, public profiles, edit profile, blocked users list.
-**Up next:** M8 (activity feed) → M4 (streaks) → M5 (badges) → ...
+**Completed so far:** Auth, daily quest assignment, quest completion UI, basic XP + streak, profile page, friends system, public profiles, edit profile, blocked users list, activity feed (/feed), emoji reactions, global nav component.
+**Up next:** M4 (streaks) → M5 (badges) → ...
 
 ---
 
@@ -67,6 +67,7 @@ All 26 DB tables live. Seed data in place. Build order locked.
 | 2026-05-21 | Daily quest assignment complete. Dashboard assigns a random active quest on first load each day (select count → random offset → insert user_quests). Quest card shows title, description, difficulty badge, XP reward. `completeQuest` server action marks done, awards XP, recalculates level (floor(xp/100)+1), updates streak + last_quest_date. |
 | 2026-05-22 | Session Protocol added to CLAUDE.md (plan → approve → implement → verify → log). WORKFLOW.md created with 16-module build plan, locked decisions, pillar architecture, per-module DB/backend/UI breakdown. IDEAS.md created with full feature vision (13 features) + implementation notes for each. Full DB schema applied: 26 tables, RLS policies, indexes, seed data (10 levels, 6 skills, 11 badges, 6 category slugs). Deferred: category_skill_weights seed (M13), leaderboard design decision. |
 | 2026-05-25 | Hotfix: next.config.ts webpack→turbopack (dev server was crashing). M1 profile page confirmed working. M3 friends system built: search by username, send/accept/decline requests, friends list, block w/ confirm dialog, unblock, sent requests w/ cancel, blocked users collapsible section. Signup updated to require unique username (validated + checked against DB, passed via auth metadata → trigger writes to profiles). Edit profile page (/profile/edit) with revalidatePath fix. Public profile page (/profile/[username]) shows level, XP, streaks, completed quest history. Username links throughout friends page. 10 test users seeded directly into auth.users + profiles via SQL. Email confirmation disabled for dev. |
+| 2026-05-25 | M8 Activity Feed complete. Global AppHeader component with active-link highlighting replaces copy-pasted headers across all pages. reactions + comments tables created with RLS. validation_status column added to user_quests. completeQuest action branches on requires_proof (pending vs approved). /feed page shows friends' approved completions in reverse-chron with emoji reactions (toggle on/off). Build: zero TS errors, all 10 routes compile clean. |
 
 ---
 

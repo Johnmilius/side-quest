@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
-import { logout, completeQuest } from '@/app/actions'
-import Link from 'next/link'
+import { completeQuest } from '@/app/actions'
+import { AppHeader } from '@/app/components/AppHeader'
 
 type Quest = {
   title: string
@@ -14,6 +14,7 @@ type UserQuest = {
   id: string
   completed_at: string | null
   proof_text: string | null
+  validation_status: string
   quests: Quest
 }
 
@@ -39,7 +40,7 @@ export default async function DashboardPage() {
       .single(),
     supabase
       .from('user_quests')
-      .select('id, completed_at, proof_text, quests(title, description, xp_reward, difficulty, requires_proof)')
+      .select('id, completed_at, proof_text, validation_status, quests(title, description, xp_reward, difficulty, requires_proof)')
       .eq('user_id', user!.id)
       .eq('assigned_date', today)
       .maybeSingle(),
@@ -66,7 +67,7 @@ export default async function DashboardPage() {
         const { data: newUserQuest } = await supabase
           .from('user_quests')
           .insert({ user_id: user!.id, quest_id: questRow.id, assigned_date: today })
-          .select('id, completed_at, proof_text, quests(title, description, xp_reward, difficulty, requires_proof)')
+          .select('id, completed_at, proof_text, validation_status, quests(title, description, xp_reward, difficulty, requires_proof)')
           .single()
 
         userQuest = newUserQuest as UserQuest | null
@@ -76,6 +77,7 @@ export default async function DashboardPage() {
 
   const quest = userQuest?.quests ?? null
   const isCompleted = !!userQuest?.completed_at
+  const isPending = userQuest?.validation_status === 'pending'
   const xpIntoLevel = (profile?.xp ?? 0) % 100
   const xpPercent = Math.min(xpIntoLevel, 100)
   const difficultyStyle =
@@ -83,26 +85,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
-      <header className="border-b border-zinc-800 px-6 py-4 flex items-center justify-between">
-        <h1 className="text-xl font-bold text-amber-400 tracking-widest uppercase">Side Quest</h1>
-        <div className="flex items-center gap-4">
-          <span className="text-sm text-zinc-500">{user!.email}</span>
-          <Link href="/friends" className="text-sm text-zinc-400 hover:text-zinc-200 transition-colors">
-            Friends
-          </Link>
-          <Link href="/profile" className="text-sm text-zinc-400 hover:text-zinc-200 transition-colors">
-            Profile
-          </Link>
-          <form action={logout}>
-            <button
-              type="submit"
-              className="text-xs text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
-            >
-              Log out
-            </button>
-          </form>
-        </div>
-      </header>
+      <AppHeader />
 
       <main className="max-w-2xl mx-auto px-6 py-12 flex flex-col gap-6">
         {/* Profile */}
@@ -135,7 +118,7 @@ export default async function DashboardPage() {
         {quest ? (
           <div
             className={`bg-zinc-900 rounded-lg p-6 border ${
-              isCompleted ? 'border-emerald-900/50' : 'border-amber-900/40'
+              isCompleted ? 'border-emerald-900/50' : isPending ? 'border-yellow-900/50' : 'border-amber-900/40'
             }`}
           >
             <div className="flex items-center gap-2 mb-4 flex-wrap">
@@ -161,6 +144,11 @@ export default async function DashboardPage() {
               <div className="flex items-center gap-2 text-emerald-400 text-sm font-medium pt-2 border-t border-zinc-800">
                 <span>Quest complete!</span>
                 <span className="text-zinc-600">Come back tomorrow for your next quest.</span>
+              </div>
+            ) : isPending ? (
+              <div className="flex items-center gap-2 text-amber-400 text-sm font-medium pt-2 border-t border-zinc-800">
+                <span>Submitted — awaiting validation.</span>
+                <span className="text-zinc-600">Friends can approve your completion.</span>
               </div>
             ) : (
               <form action={completeQuest} className="flex flex-col gap-3 pt-4 border-t border-zinc-800">
